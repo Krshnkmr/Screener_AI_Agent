@@ -1,5 +1,5 @@
 # ============================================================
-# User-defined questions (verbatim from requirement)
+# User-defined questions (100% VERBATIM from your requirement)
 # ============================================================
 QUESTIONS = [
     # 1
@@ -30,13 +30,6 @@ QUESTIONS = [
     "Finally: shall I invest now, hold, or sell? Give a clear verdict.",
 ]
 
-
-# ============================================================
-# Rating criteria — aligned with the user's decision rules
-#   Strong   -> user will INVEST (averaging allowed)
-#   Moderate -> user will NOT average (hold only)
-#   Weak     -> user will SELL
-# ============================================================
 RATING_CRITERIA = """
 Use these strict rules for the FINAL fundamentals rating:
 
@@ -55,20 +48,20 @@ WEAK     -> Declining revenue or profit, high debt, negative operating
             flags, or order-book weakness. Action implication: SELL.
 """
 
+PROMPT_TEMPLATE = """You are a senior equity research analyst. You are analyzing "{company}" from screener.in
+using the technical chart image, the extracted financial tables, and the automated cross-statement forensic checks below.
 
-# ============================================================
-# Master prompt — enforces JSON schema, proof links, and rating
-# ============================================================
-PROMPT_TEMPLATE = """You are a senior equity research analyst. The user has uploaded
-{n} screenshots of the company "{company}" from screener.in
-(order: Overview, Chart, Quarters, Profit & Loss, Balance Sheet Liabilities,
-Balance Sheet Assets, Cash Flow Part 1, Cash Flow Part 2, Ratios, Shareholding).
+=== AUTOMATED CROSS-STATEMENT FORENSIC LINKS (USE FOR Q2, Q4, Q5, Q10) ===
+{forensic_links}
+
+=== EXTRACTED SCREENER.IN FINANCIAL TABLES ===
+{tables_data}
 
 {rating_criteria}
 
 Answer every one of the user's {n_q} questions below using ONLY the data
-visible in the screenshots. Where a question needs external context
-(order book, current news), still answer from the screenshots and mark
+visible in the chart image, tables, and forensic checks above. Where a question needs external context
+(order book, current news), still answer from the provided data and mark
 the proof as "screener.in — <section name>".
 
 USER QUESTIONS:
@@ -82,7 +75,7 @@ STRICT OUTPUT RULES:
    - "answer": the full rich-text answer (plain string, use \\n for line breaks)
    - "proof": list of strings — each must be a concrete proof source,
               e.g. "Screenshot 04 (Profit & Loss) — PAT row", 
-              "https://www.screener.in/company/{company}/#profit-loss",
+              "https://screener.in{company}/#profit-loss",
               "Screenshot 09 (Ratios) — ROE row".
 4. Question 10's answer MUST additionally contain
    "checklist": a list of objects
