@@ -1,11 +1,14 @@
 import re
 
 
-def _parse_row(text: str, row_label: str) -> list[float]:
-    """Extract numeric series from a tab/space-separated Screener table row."""
-    for line in text.splitlines():
+def _parse_row(text: str, row_label: str, after_section: str = "") -> list[float]:
+    """Extract numeric series from a Screener table row, optionally after a specific section header."""
+    search_text = text
+    if after_section and after_section in text:
+        search_text = text.split(after_section, 1)[1]
+
+    for line in search_text.splitlines():
         if line.strip().lower().startswith(row_label.lower()):
-            # Extract numbers including negatives and decimals
             nums = re.findall(r"-?\d[\d,]*\.?\d*", line[len(row_label):])
             cleaned = []
             for n in nums:
@@ -16,7 +19,6 @@ def _parse_row(text: str, row_label: str) -> list[float]:
             if cleaned:
                 return cleaned
     return []
-
 
 def _pct_change(series: list[float], lookback: int = 3) -> float | None:
     """Calculate percentage change over the last `lookback` periods."""
