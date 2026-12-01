@@ -1,0 +1,161 @@
+import os
+import sys
+import time
+
+from config import OUTPUT_DIR
+from excel_handler import read_companies, write_result, save
+from screenshot_engine import capture_company
+from gemini_analyzer import analyze_company
+from pdf_generator import create_pdf
+
+
+def format_duration(seconds):
+    """Convert seconds to a readable string like '2m 15s'."""
+    if seconds < 60:
+        return f"{seconds:.1f}s"
+    m = int(seconds // 60)
+    s = seconds % 60
+    return f"{m}m {s:.1f}s"
+
+
+def process_one(company):
+    """Runs screenshots → Gemini → PDF for one company. Returns (analysis, pdf_path, timings)."""
+    print(f"\n{'=' * 60}\n▶ {company}\n{'=' * 60}")
+
+    t0 = time.time()
+
+    print("[1/3] Capturing screenshots...")
+    t1 = time.time()
+    images = capture_company(company)
+    t_screens = time.time() - t1
+    print(f"      → {len(images)} images captured ({format_duration(t_screens)})")
+
+    print("[2/3] Analyzing with Gemini...")
+    t2 = time.time()
+    analysis = analyze_company(company, images)
+    t_gemini = time.time() - t2
+    print(f"      → Rating: {analysis['rating']} | Verdict: {analysis['action']} "
+          f"({format_duration(t_gemini)})")
+
+    print("[3/3] Generating PDF...")
+    t3 = time.time()
+    pdf = create_pdf(company, analysis, images)
+    t_pdf = time.time() - t3
+    print(f"      → {pdf} ({format_duration(t_pdf)})")
+
+    total = time.time() - t0
+    print(f"   ⏱  Total for this company: {format_duration(total)}")
+
+    timings = {
+        "screenshots": t_screens,
+        "gemini": t_gemini,
+        "pdf": t_pdf,
+        "total": total,
+    }
+    return analysis, pdf, timings
+
+
+def run_single_mode():
+    """User types one company name at runtime."""
+    company = input("\nEnter the company name: ").strip()
+    if not company:
+        print("❌ Company name cannot be empty.")
+        return
+
+    overall_start = time.time()
+    try:
+        analysis, pdf, timings = process_one(company)
+        overall = time.time() - overall_start
+        print(f"\n✅ Done. Rating: {analysis['rating']}  |  Action: {analysis['action']}")
+        print(f"   PDF: {pdf}")
+        print(f"\n⏱  TOTAL EXECUTION TIME: {format_duration(overall)}")
+        print(f"     └─ Screenshots: {format_duration(timings['screenshots'])}")
+        print(f"     └─ Gemini:      {format_duration(timings['gemini'])}")
+        print(f"     └─ PDF:         {format_duration(timings['pdf'])}")
+    except Exception as e:
+        overall = time.time() - overall_start
+        print(f"❌ Failed after {format_duration(overall)}: {e}")
+
+
+def run_batch_mode():
+    """User provides Excel file with multiple companies."""
+    path = input("\nEnter the Excel file path (e.g. input/companies.xlsx): ").strip().strip('"')
+    if not os.path.exists(path):
+        print(f"❌ File not found: {path}")
+        return
+
+    companies, wb, ws = read_companies(path)
+    print(f"\nLoaded {len(companies)} companies from {path}")
+
+    batch_start = time.time()
+    all_timings = []
+    succeeded = 0
+    failed = 0
+
+    for idx, (row_idx, name) in enumerate(companies, start=1):
+        try:
+            analysis, pdf, timings = process_one(name)
+            write_result(ws, row_idx, analysis["rating"], analysis["summary"], pdf)
+            save(wb, path)
+            print(f"✅ Saved row {row_idx}: {name} → {analysis['rating']} / {analysis['action']}")
+            all_timings.append(timings)
+            succeeded += 1
+        except Exception as e:
+            print(f"❌ Failed {name}: {e}")
+            ws.cell(row=row_idx, column=2, value="ERROR")
+            save(wb, path)
+            failed += 1
+        time.sleep(3)
+
+    batch_total = time.time() - batch_start
+
+    # ---- Summary ----
+    print(f"\n{'=' * 60}")
+    print("  BATCH COMPLETE")
+    print(f"{'=' * 60}")
+    print(f"  Companies: {succeeded} succeeded, {failed} failed (out of {len(companies)})")
+    print(f"  Excel updated: {path}")
+    print(f"  PDFs in:       {os.path.join(OUTPUT_DIR, 'pdfs')}")
+    print(f"\n  ⏱  TOTAL BATCH TIME: {format_duration(batch_total)}")
+
+    if all_timings:
+        avg_screens = sum(t["screenshots"] for t in all_timings) / len(all_timings)
+        avg_gemini  = sum(t["gemini"]      for t in all_timings) / len(all_timings)
+        avg_pdf     = sum(t["pdf"]         for t in all_timings) / len(all_timings)
+        avg_total   = sum(t["total"]       for t in all_timings) / len(all_timings)
+
+        print(f"\n  Average per company:")
+        print(f"     └─ Screenshots: {format_duration(avg_screens)}")
+        print(f"     └─ Gemini:      {format_duration(avg_gemini)}")
+        print(f"     └─ PDF:         {format_duration(avg_pdf)}")
+        print(f"     └─ Total:       {format_duration(avg_total)}")
+
+
+def main():
+    print("=" * 60)
+    print("  Screener AI Agent")
+    print("=" * 60)
+    print("  How many companies do you want to analyze?")
+    print("    Enter 1        → single company (you type the name)")
+    print("    Enter 2 or more → batch mode (upload Excel file)")
+
+    while True:
+        choice = input("\nYour choice: ").strip()
+        if not choice.isdigit():
+            print("  ⚠ Please enter a number.")
+            continue
+        n = int(choice)
+        if n < 1:
+            print("  ⚠ Must be at least 1.")
+            continue
+        break
+
+    if n == 1:
+        run_single_mode()
+    else:
+        print(f"\n→ Batch mode selected ({n} companies expected).")
+        run_batch_mode()
+
+
+if __name__ == "__main__":
+    main()
