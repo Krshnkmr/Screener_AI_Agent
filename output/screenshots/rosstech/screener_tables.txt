@@ -1,0 +1,234 @@
+
+=== 01 Overview & Key Ratios ===
+Rossell Techsys Ltd
+₹ 1,527
+ 0.60%
+01 Dec - close price
+ EXPORT TO EXCEL
+ FOLLOW
+ rosselltechsys.com
+ BSE: 544294
+ NSE: ROSSTECH
+ABOUT
+
+Incorporated in 2020, Rossell Techsys Inc Ltd is in the business of aerospace and defence[1]
+
+KEY POINTS
+
+Business Overview:[1][2]
+a) Company got demerged from Rossel India Ltd and got listed in FY24.
+b) It is a C-Corp, registered in the state of Delaware, with operations in Tempe, Arizona, USA
+c) It supplies interconnect solutions and
+limited manufacturing services, repair, and
+rework of electrical panel products and sub-assemblies, test solutions, and after-market services, deployed in military aerospace and defence platforms. RTIL has not started its commercial operations
+
+READ MORE 
+Market Cap
+₹ 6,151 Cr.
+Current Price
+₹ 1,527
+High / Low
+₹ 1,699 / 552
+Stock P/E
+202
+Book Value
+₹ 45.1
+Dividend Yield
+0.02 %
+ROCE
+11.5 %
+ROE
+15.7 %
+Face Value
+₹ 2.00
+Industry PE
+77.2
+DMA 50
+₹ 1,428
+DMA 200
+₹ 1,132
+Volume
+35,872
+PEG Ratio
+Add ratio to table
+ EDIT RATIOS
+
+
+=== 03 Quarterly Results ===
+Quarterly Results
+
+Consolidated Figures in Rs. Crores / View Standalone
+
+	Sep 2023	Dec 2023	Mar 2024	Jun 2024	Sep 2024	Dec 2024	Mar 2025	Jun 2025	Sep 2025	Dec 2025	Mar 2026	Jun 2026	Sep 2026
+Sales +	60.03	58.01	56.38	44.90	51.10	75.74	87.93	87.22	125.91	129.93	142.07	154.46	185.70
+Expenses +	48.35	50.85	49.77	45.97	45.23	61.34	72.42	76.24	110.14	112.70	125.95	132.28	160.12
+Operating Profit	11.68	7.16	6.61	-1.07	5.87	14.40	15.51	10.98	15.77	17.23	16.12	22.18	25.58
+OPM %	19.46%	12.34%	11.72%	-2.38%	11.49%	19.01%	17.64%	12.59%	12.52%	13.26%	11.35%	14.36%	13.77%
+Other Income +	0.79	0.73	0.91	1.00	0.27	0.35	1.07	1.27	0.02	-0.10	4.79	1.22	3.62
+Interest	3.07	2.95	3.12	3.19	3.68	4.65	4.56	4.77	4.99	6.29	7.68	9.78	11.44
+Depreciation	2.21	2.22	2.18	2.25	2.54	2.69	3.01	3.15	3.43	3.51	3.66	3.86	4.86
+Profit before tax	7.19	2.72	2.22	-5.51	-0.08	7.41	9.01	4.33	7.37	7.33	9.57	9.76	12.90
+Tax %	0.00%	27.21%	33.33%	-27.22%	12.50%	29.82%	23.97%	24.02%	23.07%	26.19%	21.42%	26.84%	25.19%
+Net Profit +	7.19	1.97	1.48	-4.00	-0.10	5.20	6.85	3.30	5.67	5.41	7.52	7.14	9.66
+EPS in Rs	1,438.00	394.00	296.00	-800.00	-0.03	1.38	1.82	0.88	1.50	1.44	1.99	1.89	2.56
+Raw PDF
+
+
+=== 04 Profit & Loss ===
+Profit & Loss
+
+Consolidated Figures in Rs. Crores / View Standalone
+
+FORECAST
+ RELATED PARTY
+	Mar 2023 (S) 4m	Mar 2024	Mar 2025	Mar 2026	TTM
+Sales +	0	217	260	485	612
+Expenses +	0	185	223	422	531
+Operating Profit	-0	32	36	63	81
+OPM %		15%	14%	13%	13%
+Other Income +	0	3	3	4	10
+Interest	0	12	17	24	35
+Depreciation	0	9	10	14	16
+Profit before tax	-0	14	11	29	40
+Tax %	0%	21%	30%	23%	
+Net Profit +	-0	11	8	22	30
+EPS in Rs	-36.00	2,242.00	2.10	5.81	7.88
+Dividend Payout %	0%	0%	10%	5%	
+
+(S): Standalone figures, shown where consolidated figures are not available.
+
+Compounded Sales Growth
+10 Years:	%
+5 Years:	%
+3 Years:	%
+TTM:	62%
+Compounded Profit Growth
+10 Years:	%
+5 Years:	%
+3 Years:	%
+TTM:	45%
+Stock Price CAGR
+10 Years:	%
+5 Years:	%
+3 Years:	%
+1 Year:	94%
+Return on Equity
+10 Years:	%
+5 Years:	%
+3 Years:	10%
+Last Year:	16%
+
+
+=== 05-06 Balance Sheet (Expanded) ===
+Balance Sheet
+
+Consolidated Figures in Rs. Crores / View Standalone
+
+CORPORATE ACTIONS
+	Mar 2023 (S)	Mar 2024	Mar 2025	Mar 2026	Sep 2026
+Equity Capital	8	8	8	8	8
+Reserves	107	119	126	147	162
+Borrowings -	148	168	240	409	495
+Long term Borrowings	15	5	0	0	0
+Short term Borrowings	133	163	240	409	450
+Lease Liabilities	0	0	0	0	45
+Other Borrowings	0	0	0	0	
+Other Liabilities -	45	67	49	67	89
+Trade Payables	22	42	28	46	54
+Advance from Customers	12	11	13	11	
+Other liability items	11	14	8	10	35
+Total Liabilities	307	361	423	631	754
+Fixed Assets -	109	103	114	124	174
+Land	11.66	13.28	13.28	17.48	
+Building	70.44	70.44	70.44	70.44	
+Plant Machinery	26.27	26.38	34.22	43.51	
+Equipments	2.79	2.80	2.89	3.02	
+Computers	6.39	7.18	7.83	9.22	
+Furniture n fittings	12.37	12.53	13.12	15.32	
+Vehicles	0.24	0.24	0.24	0.29	
+Intangible Assets	7.06	7.06	18.99	23.72	16.48
+Other fixed assets	8.05	8.17	8.17	8.23	
+Gross Block	145.27	148.08	169.18	191.23	
+Accumulated Depreciation	35.98	44.93	55.41	67.19	
+CWIP	2	10	3	2	7
+Investments	1	0	0	0	0
+Other Assets -	195	247	306	505	574
+Inventories	141	175	218	315	386
+Trade receivables	47	61	73	116	145
+Cash Equivalents	0	2	4	48	9
+Loans n Advances	7	3	4	17	3
+Other asset items	0	6	6	9	30
+Total Assets	307	361	423	631	754
+
+(S): Standalone figures, shown where consolidated figures are not available.
+
+
+=== 07-08 Cash Flows (Expanded) ===
+Cash Flows
+
+Consolidated Figures in Rs. Crores / View Standalone
+
+	Mar 2023 (S)	Mar 2024	Mar 2025	Mar 2026
+Cash from Operating Activity -	0	1	-41	-83
+Profit before tax	-0	14	11	29
+Depreciation	0	9	10	14
+Interest	0	12	17	24
+Provisions	0	0	0	0
+Other adjustments	0	-3	-3	-5
+Profit from operations	-0	32	36	62
+Receivables	0	-14	-12	-44
+Inventory	0	-35	-42	-97
+Payables	0	20	-18	18
+Other WC items	0	-2	-0	-15
+Working capital changes	0	-31	-72	-138
+Direct taxes	0	0	-5	-7
+Cash from Investing Activity -	0	-11	-14	-23
+Fixed assets purchased	0.00	-6.97	-14.34	-22.59
+Fixed assets sold	0.00	0.01	0.00	0.03
+Capital WIP	0.00	-4.04	0.00	0.00
+Cash from Financing Activity -	0	11	58	149
+Proceeds from shares	0	0	0	0
+Proceeds from borrowings	0	30	83	174
+Repayment of borrowings	0	-22	-27	-29
+Dividends paid	0	0	-1	-1
+Other financing items	0	3	3	5
+Net Cash Flow	0	1	2	43
+Free Cash Flow	0	-10	-55	-105
+CFO/EBITDA 	0%	4%	-100%	-121%
+
+(S): Standalone figures, shown where consolidated figures are not available.
+
+
+=== 09 Ratios ===
+Ratios
+
+Consolidated / View Standalone
+
+	Mar 2023 (S)	Mar 2024	Mar 2025	Mar 2026
+Debtor Days		103	103	88
+Inventory Days		565	566	380
+Days Payable		134	72	55
+Cash Conversion Cycle		533	596	412
+Working Capital Days		34	25	-9
+ROCE %			9%	12%
+
+(S): Standalone figures, shown where consolidated figures are not available.
+
+
+=== 10 Shareholding Pattern ===
+Shareholding Pattern
+
+Numbers in percentages
+
+Quarterly
+Yearly
+TRADES
+3 Recently
+	Sep 2024	Dec 2024	Mar 2025	Jun 2025	Sep 2025	Dec 2025	Mar 2026	Jun 2026	Sep 2026	Nov 2026
+Promoters +	74.81%	74.81%	74.80%	74.80%	74.80%	74.80%	74.80%	74.80%	69.90%	65.44%
+FIIs +	1.51%	1.47%	1.48%	1.48%	1.50%	1.50%	1.60%	1.68%	1.80%	1.44%
+DIIs +	2.69%	2.42%	2.42%	2.42%	2.42%	2.77%	3.51%	0.78%	5.02%	11.77%
+Public +	21.00%	21.31%	21.30%	21.29%	21.27%	20.93%	20.08%	22.74%	23.29%	21.35%
+No. of Shareholders	15,881	15,347	15,057	15,019	20,638	20,454	19,467	26,662	29,274	29,131
+
+* The classifications might have changed from Sep'2022 onwards.

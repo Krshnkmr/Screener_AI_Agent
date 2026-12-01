@@ -118,10 +118,14 @@ def analyze_company(company: str, image_paths: list) -> dict:
             data["answers"] = data["answers"][:len(QUESTIONS)]
 
             for i, a in enumerate(data["answers"]):
-                a.setdefault("q", i + 1)
-                a.setdefault("answer", "N/A")
+                if not isinstance(a, dict):
+                    a = {"q": i + 1, "answer": str(a), "proof": []}
+                    data["answers"][i] = a
+                a["q"] = i + 1  # Always force integer 1..11 so pdf_generator.py never crashes
+                a["answer"] = str(a.get("answer") or "N/A")
                 if not isinstance(a.get("proof"), list):
                     a["proof"] = [str(a["proof"])] if a.get("proof") else []
+
 
             data.setdefault("red_flags", [])
             data.setdefault("summary", "")

@@ -91,24 +91,26 @@ def create_pdf(company, analysis, image_paths):
             story.append(Paragraph(_proof_html(item["proof"]), body))
 
         # Q10 checklist table
-        if item.get("checklist"):
+        if isinstance(item.get("checklist"), list) and item["checklist"]:
             data = [["Check", "Good", "Bad", "Proof"]]
             for row in item["checklist"]:
-                data.append([
-                    Paragraph(row.get("check", ""), body),
-                    Paragraph(row.get("good", ""), body),
-                    Paragraph(row.get("bad", ""), body),
-                    Paragraph(row.get("proof", ""), body),
-                ])
-            tbl = Table(data, colWidths=[4 * cm, 4 * cm, 4 * cm, 4 * cm])
-            tbl.setStyle(TableStyle([
-                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#eeeeee")),
-                ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
-                ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                ("FONTSIZE", (0, 0), (-1, -1), 8),
-            ]))
-            story += [tbl, Spacer(1, 6)]
-
+                if isinstance(row, dict):
+                    data.append([
+                        Paragraph(str(row.get("check", "")), body),
+                        Paragraph(str(row.get("good", "")), body),
+                        Paragraph(str(row.get("bad", "")), body),
+                        Paragraph(str(row.get("proof", "")), body),
+                    ])
+            if len(data) > 1:
+                tbl = Table(data, colWidths=[4 * cm, 4 * cm, 4 * cm, 4 * cm])
+                tbl.setStyle(TableStyle([
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#eeeeee")),
+                    ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                    ("FONTSIZE", (0, 0), (-1, -1), 8),
+                ]))
+                story += [tbl, Spacer(1, 6)]
+                
         story.append(Spacer(1, 8))
 
     # ---- Appendix images ----
