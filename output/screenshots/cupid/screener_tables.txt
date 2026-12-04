@@ -235,12 +235,7 @@ DIIs +	0.00%	0.00%	0.00%	0.00%	0.00%	0.11%	0.11%	0.35%	0.30%	0.17%	0.34%	1.19%
 Public +	54.49%	50.00%	49.24%	51.05%	54.34%	55.75%	56.43%	51.51%	52.66%	52.79%	49.23%	46.41%
 No. of Shareholders	25,582	33,761	95,639	1,12,236	1,16,374	1,23,379	99,813	97,483	1,45,806	2,09,610	2,95,432	4,70,414
 
-* The classifications might have changed from Sep'2022 onwards. 
-The new XBRL format added more details from Sep'22 onwards.
-
-Classifications such as banks and foreign portfolio investors were not available earlier. The sudden changes in FII or DII can be because of these changes.
-
-Click on the line-items to see the names of individual entities.
+* The classifications might have changed from Sep'2022 onwards.
 
 
 === 11 Trendlyne ROE Ann.% ===

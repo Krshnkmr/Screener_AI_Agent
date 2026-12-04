@@ -76,7 +76,7 @@ def _extract_section_text(page, selector, title):
 
 
 def _capture_trendlyne_roe(page, company_name, folder):
-    """Opens Trendlyne stock page, scrolls to 'ROE Ann. % >', clicks it, and captures 11th screenshot."""
+    """Opens Trendlyne stock page, finds 'ROE Ann. %' (across main page, iframes, or Financials tab), clicks it, and captures 11th screenshot."""
     p11 = _shot(folder, "11_Trendlyne_ROE")
     roe_text_block = "\n=== 11 Trendlyne ROE Ann.% ===\n(Not available)\n"
 
@@ -122,15 +122,40 @@ def _capture_trendlyne_roe(page, company_name, folder):
         if "/equity/" not in page.url:
             raise RuntimeError(f"Did not navigate to stock equity page (current URL: {page.url})")
 
-        # Scroll down gradually to load lazy Key Metrics tiles, then locate 'ROE Ann. %'
-        for _ in range(4):
-            if page.locator("text=/ROE\\s*Ann\\.?\\s*%/i").count() > 0:
+        # Helper to find 'ROE Ann' in main page OR inside any iframe
+        def find_roe_target():
+            loc = page.get_by_text("ROE Ann", exact=False).first
+            if loc.count() > 0:
+                return loc
+            for frame in page.frames:
+                floc = frame.get_by_text("ROE Ann", exact=False).first
+                if floc.count() > 0:
+                    return floc
+            return None
+
+        # Scroll down gradually to load lazy sections
+        roe_btn = find_roe_target()
+        for _ in range(5):
+            if roe_btn is not None:
                 break
             page.evaluate("window.scrollBy(0, 500)")
             time.sleep(1)
+            roe_btn = find_roe_target()
 
-        roe_btn = page.locator("text=/ROE\\s*Ann\\.?\\s*%/i").first
-        roe_btn.scroll_into_view_if_needed(timeout=10000)
+        # If not found on Overview, click the 'Financials' tab at the top of the stock page
+        if roe_btn is None:
+            fin_tab = page.locator("a:has-text('Financials'):visible").first
+            if fin_tab.is_visible():
+                fin_tab.click()
+                page.wait_for_load_state("domcontentloaded", timeout=15000)
+                time.sleep(2.5)
+                roe_btn = find_roe_target()
+
+        if roe_btn is None:
+            raise RuntimeError("Could not locate 'ROE Ann' on Overview or Financials tab")
+
+        # Scroll to 'ROE Ann. % >' via JS (avoids Playwright visibility timeout) and click it
+        roe_btn.evaluate("el => el.scrollIntoView({block: 'center'})")
         time.sleep(0.8)
         roe_btn.click(force=True)
         time.sleep(2.5)
@@ -151,6 +176,7 @@ def _capture_trendlyne_roe(page, company_name, folder):
         page.screenshot(path=p11)
 
     return p11, roe_text_block
+
 
 
 def capture_company(company_name):
