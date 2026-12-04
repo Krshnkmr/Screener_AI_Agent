@@ -76,7 +76,7 @@ def _extract_section_text(page, selector, title):
 
 
 def _capture_trendlyne_roe(page, company_name, folder):
-    """Navigates to Trendlyne, searches the company, clicks 'ROE Ann.%', captures 11th screenshot & extracts text."""
+    """Opens Trendlyne stock page, scrolls to 'ROE Ann. % >', clicks it, and captures 11th screenshot."""
     p11 = _shot(folder, "11_Trendlyne_ROE")
     roe_text_block = "\n=== 11 Trendlyne ROE Ann.% ===\n(Not available)\n"
 
@@ -84,51 +84,62 @@ def _capture_trendlyne_roe(page, company_name, folder):
         page.goto("https://trendlyne.com", wait_until="domcontentloaded", timeout=30000)
         time.sleep(2)
 
-        # Close any initial popup modal if visible
         close_btn = page.locator("button.close:visible, .modal button:has-text('×'):visible").first
         if close_btn.is_visible():
-            close_btn.click(); time.sleep(0.5)
+            close_btn.click()
+            time.sleep(0.5)
 
-        # Search company in Trendlyne's top search bar
+        # Switch search filter from 'Indices' to 'All' if visible
+        filter_btn = page.locator("button:has-text('Indices'):visible, select:has-text('Indices'):visible, .search-category:visible").first
+        if filter_btn.is_visible():
+            filter_btn.click()
+            time.sleep(0.5)
+            all_opt = page.locator("text=/^All$/i:visible").first
+            if all_opt.is_visible():
+                all_opt.click()
+                time.sleep(0.5)
+
+        # Search company name
         sb = page.locator("input[placeholder*='Search Stock']:visible, input[type='search']:visible").first
         sb.wait_for(state="visible", timeout=15000)
         sb.click()
+        sb.fill("")
         sb.press_sequentially(company_name, delay=100)
-        time.sleep(2)
+        time.sleep(2.5)
 
-        # Click first stock suggestion in dropdown
-        dd = page.locator(".ui-autocomplete li a:visible, .search-results a:visible, ul[id*='ui-id'] li:visible").first
-        if dd.is_visible():
-            dd.click()
+        stock_link = page.locator("a[href*='/equity/']:visible").first
+        if stock_link.is_visible():
+            stock_link.click()
         else:
-            sb.press("ArrowDown"); time.sleep(0.3); sb.press("Enter")
+            sb.press("ArrowDown")
+            time.sleep(0.3)
+            sb.press("Enter")
 
         page.wait_for_load_state("domcontentloaded", timeout=20000)
-        time.sleep(2.5)
+        time.sleep(3)
         print(f"Loaded Trendlyne: {page.title()}")
 
-        # Navigate to Financials / Ratios section if 'ROE Ann.%' isn't directly visible
-        roe_btn = page.locator("text=/ROE\\s*Ann\\.?\\s*%/i").first
-        if not roe_btn.is_visible():
-            fin_tab = page.locator("a:has-text('Financials'):visible, a:has-text('Ratios'):visible").first
-            if fin_tab.is_visible():
-                fin_tab.click()
-                time.sleep(2)
+        if "/equity/" not in page.url:
+            raise RuntimeError(f"Did not navigate to stock equity page (current URL: {page.url})")
 
-        # Click 'ROE Ann.%'
-        roe_btn = page.locator("text=/ROE\\s*Ann\\.?\\s*%/i").first
-        roe_btn.scroll_into_view_if_needed()
-        time.sleep(0.5)
-        roe_btn.click()
-        time.sleep(2)
+        # Scroll down gradually to load lazy Key Metrics tiles, then locate 'ROE Ann. %'
+        for _ in range(4):
+            if page.locator("text=/ROE\\s*Ann\\.?\\s*%/i").count() > 0:
+                break
+            page.evaluate("window.scrollBy(0, 500)")
+            time.sleep(1)
 
-        # Capture screenshot of the ROE Ann.% chart/table container (or fallback to viewport)
-        container = roe_btn.locator("xpath=ancestor::div[contains(@class,'card') or contains(@class,'box') or contains(@class,'section')][1]")
-        if container.is_visible():
-            container.scroll_into_view_if_needed()
-            time.sleep(0.5)
-            container.screenshot(path=p11)
-            raw_txt = container.inner_text(timeout=5000)
+        roe_btn = page.locator("text=/ROE\\s*Ann\\.?\\s*%/i").first
+        roe_btn.scroll_into_view_if_needed(timeout=10000)
+        time.sleep(0.8)
+        roe_btn.click(force=True)
+        time.sleep(2.5)
+
+        # Capture opened modal/popup if present, otherwise capture viewport
+        modal = page.locator(".modal-content:visible, [role='dialog']:visible, .modal.show:visible").first
+        if modal.is_visible():
+            modal.screenshot(path=p11)
+            raw_txt = modal.inner_text(timeout=5000)
         else:
             page.screenshot(path=p11)
             raw_txt = page.locator("body").inner_text(timeout=5000)
@@ -217,12 +228,14 @@ def capture_company(company_name):
         _click_plus(cf, "Cash from Operating Activity")
         inv = cf.locator("tr", has_text="Cash from Investing Activity").first
         p7 = _shot(folder, "07_CF_Operating")
-        _capture_range(page, cf.locator("h2").first, inv, p7, include_end=False); images.append(p7)
+        _capture_range(page, cf.locator("h2").first, inv, p7, include_end=False)
+        images.append(p7)
 
         _click_plus(cf, "Cash from Investing Activity")
         _click_plus(cf, "Cash from Financing Activity")
         p8 = _shot(folder, "08_CF_Invest_Finance")
-        _capture_range(page, inv, cf.locator("tr", has_text="Net Cash Flow").first, p8); images.append(p8)
+        _capture_range(page, inv, cf.locator("tr", has_text="Net Cash Flow").first, p8)
+        images.append(p8)
         extracted_sections.append(_extract_section_text(page, "#cash-flow", "07-08 Cash Flows (Expanded)"))
 
         # Zoom 100%

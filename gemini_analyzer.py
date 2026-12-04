@@ -1,3 +1,5 @@
+### 2. Complete `gemini_analyzer.py` (Fixes Q8–Q11 `N/A` Truncation & Fake Red Flags)
+```python
 import os
 import json
 import re
@@ -25,11 +27,22 @@ def _ask_ollama(prompt: str, images: list | None = None, num_ctx: int = 12288) -
         messages=[msg],
         options={
             "num_ctx": num_ctx,
+            "num_predict": 4096,  # Prevents JSON cutoff so Q8-Q11 never turn into N/A
             "temperature": 0.15,
-            "repeat_penalty": 1.15,  # Prevents copy-pasting the same sentence across questions
+            "repeat_penalty": 1.15,
         },
     )
     return _extract_json(resp["message"]["content"])
+
+
+def _extract_verified_red_flags(forensic_report: str) -> list[str]:
+    """Pulls ONLY actual [WARNING] items computed by Python so the LLM never copies template rules as red flags."""
+    flags = []
+    for line in forensic_report.splitlines():
+        if "[WARNING" in line:
+            cleaned = re.sub(r"^\d+\.\s*", "", line).strip()
+            flags.append(cleaned)
+    return flags
 
 
 def analyze_company(company: str, image_paths: list) -> dict:
@@ -48,11 +61,12 @@ def analyze_company(company: str, image_paths: list) -> dict:
     tables_text = ""
     if os.path.exists(txt_path):
         with open(txt_path, "r", encoding="utf-8") as f:
-            # Increased limit to 30000 so Section 11 (Trendlyne ROE Ann.%) at the end is never truncated
             tables_text = f.read()[:30000]
 
     forensic_report = compute_forensic_links(tables_text)
     print("      → Forensic links computed:\n        " + forensic_report.replace("\n", "\n        "))
+
+    verified_red_flags = _extract_verified_red_flags(forensic_report)
 
     chart_images = [p for p in image_paths if "02_Chart" in os.path.basename(p)]
     if not chart_images and len(image_paths) > 1:
@@ -93,7 +107,9 @@ Return ONLY valid JSON:
     print("      → [Pass 2/3] Analyzing fundamentals & forensic links (Q1–Q5)...")
     p_part1 = f"""You are a senior equity research analyst analyzing "{company}" from Screener.in and Trendlyne.
 Use ONLY the verified Forensic Links and Financial Tables below.
-CRITICAL RULE: Each answer MUST be unique, specific, and cite exact numbers from the tables (do NOT repeat the same paragraph).
+CRITICAL RULES:
+- Each answer MUST be unique, specific, and cite exact numbers from the tables.
+- Do NOT expand stock exchange abbreviations like BSE or NSE.
 
 === AUTOMATED FORENSIC CROSS-LINKS ===
 {forensic_report}
@@ -103,7 +119,7 @@ CRITICAL RULE: Each answer MUST be unique, specific, and cite exact numbers from
 
 {RATING_CRITERIA}
 
-Answer Questions 1 to 5 in rich detail (at least 3-5 sentences per answer with exact Rs. Cr / % figures):
+Answer Questions 1 to 5 in rich detail (3-4 sentences per answer with exact Rs. Cr / % figures):
 1. {QUESTIONS[0]}
 2. {QUESTIONS[1]}
 3. {QUESTIONS[2]}
@@ -138,7 +154,9 @@ Return ONLY valid JSON:
     print("      → [Pass 3/3] Generating growth outlook, checklist & final verdict (Q7–Q11)...")
     p_part2 = f"""You are a senior equity research analyst finalizing the report for "{company}".
 Use ONLY the verified Forensic Links, Financial Tables, and Technical Chart summary below.
-CRITICAL RULE: Every answer MUST be distinct and cite exact numbers. Pay special attention to Check #8 (Debt-to-Equity < 1.0 for last 3 periods) and Check #9 (Trendlyne 5Y ROE Ann.% > 12% each year).
+CRITICAL RULES:
+- Keep each answer concise (2-4 sentences) so ALL 5 questions (Q7, Q8, Q9, Q10, Q11) are completed in valid JSON.
+- Pay special attention to Check #8 (Debt-to-Equity < 1.0 for last 3 periods) and Check #9 (Trendlyne 5Y ROE Ann.% > 12% each year).
 
 === CHART SUMMARY (Q6) ===
 {answers_map.get(6, {}).get("answer", "")}
@@ -151,7 +169,7 @@ CRITICAL RULE: Every answer MUST be distinct and cite exact numbers. Pay special
 
 {RATING_CRITERIA}
 
-Answer Questions 7 to 11 in rich detail:
+Answer Questions 7 to 11:
 7. {QUESTIONS[6]}
 8. {QUESTIONS[7]}
 9. {QUESTIONS[8]}
@@ -161,13 +179,12 @@ Answer Questions 7 to 11 in rich detail:
 Return ONLY valid JSON:
 {{
   "rating": "STRONG" | "MODERATE" | "WEAK",
-  "rating_reason": "Specific reason citing exact numbers, Debt-to-Equity, 5Y ROE, and forensic warnings",
+  "rating_reason": "Specific reason citing exact numbers, Debt-to-Equity, 5Y ROE, and forensic checks",
   "summary": "4-5 sentence executive summary covering growth, debt-to-equity, 5-year ROE, cash flow, and chart trend",
-  "red_flags": ["Specific red flag 1 with number", "Specific red flag 2 with number"],
   "answers": [
-    {{"q": 7, "answer": "...", "proof": ["..."]}},
-    {{"q": 8, "answer": "...", "proof": ["..."]}},
-    {{"q": 9, "answer": "...", "proof": ["..."]}},
+    {{"q": 7, "answer": "...", "proof": ["Screenshot 04 (Profit & Loss)"]}},
+    {{"q": 8, "answer": "...", "proof": ["Screenshot 01 (Overview)"]}},
+    {{"q": 9, "answer": "...", "proof": ["Screenshot 01–11"]}},
     {{
       "q": 10,
       "answer": "Step-by-step methodology...",
@@ -180,13 +197,12 @@ Return ONLY valid JSON:
         {{"check": "Promoter Holding", "good": "Stable or rising", "bad": "Declining > 1%", "proof": "Screenshot 10 (Shareholding)"}}
       ]
     }},
-    {{"q": 11, "answer": "Clear verdict (INVEST / HOLD / SELL) tied to user's averaging/selling rules...", "proof": ["..."]}}
+    {{"q": 11, "answer": "Clear verdict (INVEST / HOLD / SELL) tied to user's averaging/selling rules...", "proof": ["Screenshot 01–11"]}}
   ]
 }}"""
     rating = "MODERATE"
     rating_reason = ""
     summary = ""
-    red_flags = []
 
     try:
         r_p2 = _ask_ollama(p_part2, images=None, num_ctx=14336)
@@ -194,8 +210,6 @@ Return ONLY valid JSON:
             rating = r_p2["rating"]
         rating_reason = str(r_p2.get("rating_reason") or "")
         summary = str(r_p2.get("summary") or "")
-        if isinstance(r_p2.get("red_flags"), list):
-            red_flags = [str(rf) for rf in r_p2["red_flags"]]
 
         for offset, item in enumerate(r_p2.get("answers", [])[:5]):
             q_num = 7 + offset
@@ -225,5 +239,5 @@ Return ONLY valid JSON:
         "action": {"STRONG": "INVEST", "MODERATE": "HOLD", "WEAK": "SELL"}[rating],
         "summary": summary,
         "answers": final_answers,
-        "red_flags": red_flags,
+        "red_flags": verified_red_flags,
     }
