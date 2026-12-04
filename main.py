@@ -51,6 +51,9 @@ def process_one(company, telemetry: HardwareTelemetry):
 
     total = time.time() - t0
     hw = telemetry.get_summary()
+    graph_path = telemetry.save_graph(company)
+    if graph_path:
+        print(f"   📈 Hardware Graph saved: {graph_path}")
 
     print(f"   ⏱  Total for this company: {format_duration(total)}")
     print(f"   📊 Hardware Peak (OTel): System CPU {hw['peak_sys_cpu']}% (Avg {hw['avg_sys_cpu']}%) | "
