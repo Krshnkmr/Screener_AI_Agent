@@ -1,5 +1,4 @@
 ### 2. Complete `gemini_analyzer.py` (Fixes Q8–Q11 `N/A` Truncation & Fake Red Flags)
-```python
 import os
 import json
 import re
