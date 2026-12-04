@@ -2,7 +2,7 @@ import re
 
 
 def _parse_row(text: str, row_label: str, after_section: str = "") -> list[float]:
-    """Extract numeric series from a Screener table row, optionally after a specific section header."""
+    """Extract numeric series from a Screener or Trendlyne table row, optionally after a specific section header."""
     search_text = text
     if after_section and after_section in text:
         search_text = text.split(after_section, 1)[1]
@@ -20,6 +20,7 @@ def _parse_row(text: str, row_label: str, after_section: str = "") -> list[float
                 return cleaned
     return []
 
+
 def _pct_change(series: list[float], lookback: int = 3) -> float | None:
     """Calculate percentage change over the last `lookback` periods."""
     if len(series) < lookback + 1:
@@ -33,7 +34,7 @@ def _pct_change(series: list[float], lookback: int = 3) -> float | None:
 
 def compute_forensic_links(tables_text: str) -> str:
     """
-    Cross-links P&L, Balance Sheet, Cash Flow, Ratios, and Shareholding
+    Cross-links P&L, Balance Sheet, Cash Flow, Ratios, Shareholding, and Trendlyne ROE
     to surface hidden fundamental strengths and red flags.
     """
     findings = []
@@ -118,6 +119,42 @@ def compute_forensic_links(tables_text: str) -> str:
         status = "WARNING (Promoter stake declining)" if diff < -1.0 else "GOOD (Promoter stake stable/rising)"
         findings.append(
             f"7. Governance Link: Promoter holding moved {promoters[-4]:.2f}% -> {promoters[-1]:.2f}% ({diff:+.2f}%) [{status}]"
+        )
+
+    # 8. Debt-to-Equity Check: Borrowings / (Equity Capital + Reserves) < 1.0 for last 3 periods
+    eq_capital = _parse_row(tables_text, "Equity Capital")
+    reserves = _parse_row(tables_text, "Reserves")
+    if len(borrowings) >= 3 and len(eq_capital) >= 3 and len(reserves) >= 3:
+        de_ratios = []
+        breakdown = []
+        for b, eq, res in zip(borrowings[-3:], eq_capital[-3:], reserves[-3:]):
+            total_equity = eq + res
+            de = (b / total_equity) if total_equity > 0 else float("inf")
+            de_ratios.append(de)
+            breakdown.append(f"{de:.2f} ({b:,.0f}/{total_equity:,.0f})")
+
+        all_under_one = all(r < 1.0 for r in de_ratios)
+        status = "GOOD (All 3 periods < 1.0)" if all_under_one else "WARNING (Debt-to-Equity >= 1.0 in at least 1 period)"
+        findings.append(
+            f"8. Debt-to-Equity Check (Last 3 periods): {' -> '.join(breakdown)} [{status}]"
+        )
+
+    # 9. Trendlyne 5-Year ROE Ann.% Check (Each of last 5 years > 12%)
+    roe_series = _parse_row(tables_text, "ROE Ann.%", after_section="=== 11 Trendlyne ROE Ann.% ===")
+    if not roe_series:
+        roe_series = _parse_row(tables_text, "ROE", after_section="=== 11 Trendlyne ROE Ann.% ===")
+
+    if len(roe_series) >= 5:
+        last_5_roe = roe_series[-5:]
+        roe_checks = [f"{r:.2f}% ({'PASS' if r > 12.0 else 'FAIL'})" for r in last_5_roe]
+        all_above_12 = all(r > 12.0 for r in last_5_roe)
+        status = "GOOD (All 5 years ROE > 12%)" if all_above_12 else "WARNING (At least 1 year ROE <= 12%)"
+        findings.append(
+            f"9. Trendlyne 5Y ROE Ann.% Check: {' | '.join(roe_checks)} [{status}]"
+        )
+    elif roe_series:
+        findings.append(
+            f"9. Trendlyne 5Y ROE Ann.% Check: Only {len(roe_series)} years found ({roe_series}) [WARNING (Need 5 years)]"
         )
 
     if not findings:

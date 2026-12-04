@@ -48,7 +48,8 @@ def analyze_company(company: str, image_paths: list) -> dict:
     tables_text = ""
     if os.path.exists(txt_path):
         with open(txt_path, "r", encoding="utf-8") as f:
-            tables_text = f.read()[:24000]
+            # Increased limit to 30000 so Section 11 (Trendlyne ROE Ann.%) at the end is never truncated
+            tables_text = f.read()[:30000]
 
     forensic_report = compute_forensic_links(tables_text)
     print("      → Forensic links computed:\n        " + forensic_report.replace("\n", "\n        "))
@@ -90,14 +91,14 @@ Return ONLY valid JSON:
     # CALL 2: Deep Fundamentals & Hidden Links (Q1 to Q5)
     # ---------------------------------------------------------
     print("      → [Pass 2/3] Analyzing fundamentals & forensic links (Q1–Q5)...")
-    p_part1 = f"""You are a senior equity research analyst analyzing "{company}" from Screener.in.
+    p_part1 = f"""You are a senior equity research analyst analyzing "{company}" from Screener.in and Trendlyne.
 Use ONLY the verified Forensic Links and Financial Tables below.
 CRITICAL RULE: Each answer MUST be unique, specific, and cite exact numbers from the tables (do NOT repeat the same paragraph).
 
 === AUTOMATED FORENSIC CROSS-LINKS ===
 {forensic_report}
 
-=== SCREENER.IN TABLES ===
+=== SCREENER.IN & TRENDLYNE TABLES ===
 {tables_text}
 
 {RATING_CRITERIA}
@@ -114,7 +115,7 @@ Return ONLY valid JSON:
   "answers": [
     {{"q": 1, "answer": "...", "proof": ["Screenshot 01 (Overview)", "Screenshot 03 (Quarters)"]}},
     {{"q": 2, "answer": "...", "proof": ["Screenshot 04 (Profit & Loss)", "Screenshot 09 (Ratios)"]}},
-    {{"q": 3, "answer": "...", "proof": ["..."]}},
+    {{"q": 3, "answer": "...", "proof": ["Screenshot 05 (BS Liabilities)", "Screenshot 11 (Trendlyne ROE Ann.%)"]}},
     {{"q": 4, "answer": "...", "proof": ["..."]}},
     {{"q": 5, "answer": "...", "proof": ["..."]}}
   ]
@@ -137,7 +138,7 @@ Return ONLY valid JSON:
     print("      → [Pass 3/3] Generating growth outlook, checklist & final verdict (Q7–Q11)...")
     p_part2 = f"""You are a senior equity research analyst finalizing the report for "{company}".
 Use ONLY the verified Forensic Links, Financial Tables, and Technical Chart summary below.
-CRITICAL RULE: Every answer MUST be distinct and cite exact numbers.
+CRITICAL RULE: Every answer MUST be distinct and cite exact numbers. Pay special attention to Check #8 (Debt-to-Equity < 1.0 for last 3 periods) and Check #9 (Trendlyne 5Y ROE Ann.% > 12% each year).
 
 === CHART SUMMARY (Q6) ===
 {answers_map.get(6, {}).get("answer", "")}
@@ -145,7 +146,7 @@ CRITICAL RULE: Every answer MUST be distinct and cite exact numbers.
 === AUTOMATED FORENSIC CROSS-LINKS ===
 {forensic_report}
 
-=== SCREENER.IN TABLES ===
+=== SCREENER.IN & TRENDLYNE TABLES ===
 {tables_text}
 
 {RATING_CRITERIA}
@@ -160,8 +161,8 @@ Answer Questions 7 to 11 in rich detail:
 Return ONLY valid JSON:
 {{
   "rating": "STRONG" | "MODERATE" | "WEAK",
-  "rating_reason": "Specific reason citing exact numbers and forensic warnings",
-  "summary": "4-5 sentence executive summary covering growth, debt, cash flow, and chart trend",
+  "rating_reason": "Specific reason citing exact numbers, Debt-to-Equity, 5Y ROE, and forensic warnings",
+  "summary": "4-5 sentence executive summary covering growth, debt-to-equity, 5-year ROE, cash flow, and chart trend",
   "red_flags": ["Specific red flag 1 with number", "Specific red flag 2 with number"],
   "answers": [
     {{"q": 7, "answer": "...", "proof": ["..."]}},
@@ -170,12 +171,12 @@ Return ONLY valid JSON:
     {{
       "q": 10,
       "answer": "Step-by-step methodology...",
-      "proof": ["..."],
+      "proof": ["Screenshot 05 (BS Liabilities)", "Screenshot 11 (Trendlyne ROE Ann.%)"],
       "checklist": [
         {{"check": "PBT vs CFO Conversion", "good": ">= 0.80x", "bad": "< 0.80x or negative", "proof": "Screenshot 04 & 07"}},
         {{"check": "Sales vs Receivables", "good": "Receivables <= Sales growth", "bad": "Receivables > Sales growth +20%", "proof": "Screenshot 04 & 06"}},
-        {{"check": "Debt & Borrowings", "good": "Low / declining debt", "bad": "Rising borrowings", "proof": "Screenshot 05 (BS Liabilities)"}},
-        {{"check": "ROE & ROCE", "good": "> 15%", "bad": "< 15%", "proof": "Screenshot 01 & 09"}},
+        {{"check": "Debt-to-Equity (Last 3 Periods)", "good": "< 1.0 in all 3 periods", "bad": ">= 1.0 in any period", "proof": "Screenshot 05 (BS Liabilities)"}},
+        {{"check": "5-Year ROE Ann.% (Each Year)", "good": "> 12% in all 5 years", "bad": "<= 12% in any year", "proof": "Screenshot 11 (Trendlyne ROE Ann.%)"}},
         {{"check": "Promoter Holding", "good": "Stable or rising", "bad": "Declining > 1%", "proof": "Screenshot 10 (Shareholding)"}}
       ]
     }},

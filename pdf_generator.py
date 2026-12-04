@@ -41,7 +41,7 @@ def create_pdf(company, analysis, image_paths):
 
     story = [
         Paragraph(f"{company} — AI Fundamental Analysis", title),
-        Paragraph("Source: Screener.in screenshots · Model: Gemini", body),
+        Paragraph("Source: Screener.in & Trendlyne screenshots · Model: Local Ollama", body),
         Spacer(1, 12),
     ]
 
@@ -110,10 +110,10 @@ def create_pdf(company, analysis, image_paths):
                     ("FONTSIZE", (0, 0), (-1, -1), 8),
                 ]))
                 story += [tbl, Spacer(1, 6)]
-                
+
         story.append(Spacer(1, 8))
 
-    # ---- Appendix images ----
+    # ---- Appendix images (Includes all 10 Screener + 11th Trendlyne ROE screenshot) ----
     story.append(PageBreak())
     story.append(Paragraph("Appendix — Source Screenshots", h))
     for p in image_paths:

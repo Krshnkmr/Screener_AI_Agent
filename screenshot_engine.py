@@ -75,8 +75,75 @@ def _extract_section_text(page, selector, title):
         return f"\n=== {title} ===\n(Not available)\n"
 
 
+def _capture_trendlyne_roe(page, company_name, folder):
+    """Navigates to Trendlyne, searches the company, clicks 'ROE Ann.%', captures 11th screenshot & extracts text."""
+    p11 = _shot(folder, "11_Trendlyne_ROE")
+    roe_text_block = "\n=== 11 Trendlyne ROE Ann.% ===\n(Not available)\n"
+
+    try:
+        page.goto("https://trendlyne.com", wait_until="domcontentloaded", timeout=30000)
+        time.sleep(2)
+
+        # Close any initial popup modal if visible
+        close_btn = page.locator("button.close:visible, .modal button:has-text('×'):visible").first
+        if close_btn.is_visible():
+            close_btn.click(); time.sleep(0.5)
+
+        # Search company in Trendlyne's top search bar
+        sb = page.locator("input[placeholder*='Search Stock']:visible, input[type='search']:visible").first
+        sb.wait_for(state="visible", timeout=15000)
+        sb.click()
+        sb.press_sequentially(company_name, delay=100)
+        time.sleep(2)
+
+        # Click first stock suggestion in dropdown
+        dd = page.locator(".ui-autocomplete li a:visible, .search-results a:visible, ul[id*='ui-id'] li:visible").first
+        if dd.is_visible():
+            dd.click()
+        else:
+            sb.press("ArrowDown"); time.sleep(0.3); sb.press("Enter")
+
+        page.wait_for_load_state("domcontentloaded", timeout=20000)
+        time.sleep(2.5)
+        print(f"Loaded Trendlyne: {page.title()}")
+
+        # Navigate to Financials / Ratios section if 'ROE Ann.%' isn't directly visible
+        roe_btn = page.locator("text=/ROE\\s*Ann\\.?\\s*%/i").first
+        if not roe_btn.is_visible():
+            fin_tab = page.locator("a:has-text('Financials'):visible, a:has-text('Ratios'):visible").first
+            if fin_tab.is_visible():
+                fin_tab.click()
+                time.sleep(2)
+
+        # Click 'ROE Ann.%'
+        roe_btn = page.locator("text=/ROE\\s*Ann\\.?\\s*%/i").first
+        roe_btn.scroll_into_view_if_needed()
+        time.sleep(0.5)
+        roe_btn.click()
+        time.sleep(2)
+
+        # Capture screenshot of the ROE Ann.% chart/table container (or fallback to viewport)
+        container = roe_btn.locator("xpath=ancestor::div[contains(@class,'card') or contains(@class,'box') or contains(@class,'section')][1]")
+        if container.is_visible():
+            container.scroll_into_view_if_needed()
+            time.sleep(0.5)
+            container.screenshot(path=p11)
+            raw_txt = container.inner_text(timeout=5000)
+        else:
+            page.screenshot(path=p11)
+            raw_txt = page.locator("body").inner_text(timeout=5000)
+
+        roe_text_block = f"\n=== 11 Trendlyne ROE Ann.% ===\n{raw_txt.strip()}\n"
+
+    except Exception as e:
+        print(f"  warn: Trendlyne ROE capture failed - {e}")
+        page.screenshot(path=p11)
+
+    return p11, roe_text_block
+
+
 def capture_company(company_name):
-    """Captures 10 PNGs for the PDF report AND saves extracted table text for fast local LLM analysis."""
+    """Captures 11 PNGs (10 Screener + 1 Trendlyne ROE) AND saves extracted table text."""
     folder = os.path.join(SCREENSHOT_DIR, company_name.replace(" ", "_"))
     os.makedirs(folder, exist_ok=True)
     images = []
@@ -89,7 +156,7 @@ def capture_company(company_name):
         page = ctx.new_page()
         _ensure_login(page)
 
-        # Search
+        # Search Screener
         sb = page.locator("input[type='search']:visible, "
                           "input[aria-label*='Search']:visible, "
                           "input[placeholder*='Search']:visible").first
@@ -107,7 +174,7 @@ def capture_company(company_name):
         p1 = _shot(folder, "01_Overview"); page.locator("#top").screenshot(path=p1); images.append(p1)
         extracted_sections.append(_extract_section_text(page, "#top", "01 Overview & Key Ratios"))
 
-        # 2 Chart (Vision model will read this image directly)
+        # 2 Chart
         chart = page.locator("#chart"); chart.scroll_into_view_if_needed(); time.sleep(1.2)
         for lbl_txt in ["Price", "50 DMA", "200 DMA", "Volume"]:
             try:
@@ -159,21 +226,35 @@ def capture_company(company_name):
         extracted_sections.append(_extract_section_text(page, "#cash-flow", "07-08 Cash Flows (Expanded)"))
 
         # Zoom 100%
-        page.evaluate("document.body.style.zoom='100%'"); time.sleep(0.6)
+        page.evaluate("document.body.style.zoom='100%'")
+        time.sleep(0.6)
 
         # 9 Ratios
-        r = page.locator("#ratios"); r.scroll_into_view_if_needed(); time.sleep(0.8)
-        p9 = _shot(folder, "09_Ratios"); r.screenshot(path=p9); images.append(p9)
+        r = page.locator("#ratios")
+        r.scroll_into_view_if_needed()
+        time.sleep(0.8)
+        p9 = _shot(folder, "09_Ratios")
+        r.screenshot(path=p9)
+        images.append(p9)
         extracted_sections.append(_extract_section_text(page, "#ratios", "09 Ratios"))
 
         # 10 Shareholding
-        sh = page.locator("#shareholding"); sh.scroll_into_view_if_needed(); time.sleep(0.8)
-        p10 = _shot(folder, "10_Shareholding"); sh.screenshot(path=p10); images.append(p10)
+        sh = page.locator("#shareholding")
+        sh.scroll_into_view_if_needed()
+        time.sleep(0.8)
+        p10 = _shot(folder, "10_Shareholding")
+        sh.screenshot(path=p10)
+        images.append(p10)
         extracted_sections.append(_extract_section_text(page, "#shareholding", "10 Shareholding Pattern"))
+
+        # 11 Trendlyne ROE Ann.%
+        p11, roe_text_block = _capture_trendlyne_roe(page, company_name, folder)
+        images.append(p11)
+        extracted_sections.append(roe_text_block)
 
         ctx.close()
 
-    # Save extracted text alongside the screenshots for the local LLM
+    # Save extracted text alongside the screenshots for the local LLM & forensic_linker
     txt_path = os.path.join(folder, "screener_tables.txt")
     with open(txt_path, "w", encoding="utf-8") as f:
         f.write("\n".join(extracted_sections))

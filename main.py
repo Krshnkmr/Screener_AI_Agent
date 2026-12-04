@@ -70,7 +70,7 @@ def run_single_mode():
         print(f"   PDF: {pdf}")
         print(f"\n⏱  TOTAL EXECUTION TIME: {format_duration(overall)}")
         print(f"     └─ Screenshots: {format_duration(timings['screenshots'])}")
-        print(f"     └─ Gemini:      {format_duration(timings['gemini'])}")
+        print(f"     └─ Ollama:      {format_duration(timings['gemini'])}")
         print(f"     └─ PDF:         {format_duration(timings['pdf'])}")
     except Exception as e:
         overall = time.time() - overall_start
