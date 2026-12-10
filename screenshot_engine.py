@@ -1,5 +1,6 @@
 import os
 import time
+import re
 from datetime import datetime
 from playwright.sync_api import sync_playwright
 from config import PROFILE_DIR, SCREENSHOT_DIR
@@ -76,18 +77,21 @@ def _extract_section_text(page, selector, title):
 
 
 def _capture_trendlyne_roe(page, company_name, folder):
-    """Opens Trendlyne stock page, finds 'ROE Ann. %' (across main page, iframes, or Financials tab), clicks it, and captures 11th screenshot."""
+    """Searches exact company on Trendlyne, opens 'ROE Ann. % >', unchecks 'Add Price Chart', and captures cropped modal."""
     p11 = _shot(folder, "11_Trendlyne_ROE")
-    roe_text_block = "\n=== 11 Trendlyne ROE Ann.% ===\n(Not available)\n"
+    roe_text_block = "\n=== 11 Trendlyne ROE Ann.% ===\n(See Screenshot 11 for 5Y ROE chart)\n"
 
     try:
         page.goto("https://trendlyne.com", wait_until="domcontentloaded", timeout=30000)
         time.sleep(2)
 
-        close_btn = page.locator("button.close:visible, .modal button:has-text('×'):visible").first
-        if close_btn.is_visible():
-            close_btn.click()
-            time.sleep(0.5)
+        login_link = page.locator("a:has-text('Login'):visible, button:has-text('Login'):visible").first
+        if login_link.is_visible():
+            print("\n--- FIRST-TIME TRENDLYNE LOGIN ---")
+            login_link.click()
+            input("Log in to Trendlyne manually in the browser, then press ENTER here...")
+            page.goto("https://trendlyne.com", wait_until="domcontentloaded", timeout=30000)
+            time.sleep(2)
 
         # Switch search filter from 'Indices' to 'All' if visible
         filter_btn = page.locator("button:has-text('Indices'):visible, select:has-text('Indices'):visible, .search-category:visible").first
@@ -99,30 +103,31 @@ def _capture_trendlyne_roe(page, company_name, folder):
                 all_opt.click()
                 time.sleep(0.5)
 
-        # Search company name
+        # Search exact company name
         sb = page.locator("input[placeholder*='Search Stock']:visible, input[type='search']:visible").first
         sb.wait_for(state="visible", timeout=15000)
         sb.click()
         sb.fill("")
-        sb.press_sequentially(company_name, delay=100)
-        time.sleep(2.5)
+        sb.press_sequentially(company_name, delay=120)
+        time.sleep(3)
 
-        stock_link = page.locator("a[href*='/equity/']:visible").first
-        if stock_link.is_visible():
-            stock_link.click()
+        # Match the autocomplete item that specifically contains the searched company name
+        matching_link = page.locator(f"a[href*='/equity/']:visible").filter(
+            has_text=re.compile(re.escape(company_name.split()[0]), re.IGNORECASE)
+        ).first
+
+        if matching_link.is_visible():
+            matching_link.click()
         else:
             sb.press("ArrowDown")
-            time.sleep(0.3)
+            time.sleep(0.4)
             sb.press("Enter")
 
         page.wait_for_load_state("domcontentloaded", timeout=20000)
         time.sleep(3)
         print(f"Loaded Trendlyne: {page.title()}")
 
-        if "/equity/" not in page.url:
-            raise RuntimeError(f"Did not navigate to stock equity page (current URL: {page.url})")
-
-        # Helper to find 'ROE Ann' in main page OR inside any iframe
+        # Locate 'ROE Ann' in main page or iframes
         def find_roe_target():
             loc = page.get_by_text("ROE Ann", exact=False).first
             if loc.count() > 0:
@@ -133,7 +138,6 @@ def _capture_trendlyne_roe(page, company_name, folder):
                     return floc
             return None
 
-        # Scroll down gradually to load lazy sections
         roe_btn = find_roe_target()
         for _ in range(5):
             if roe_btn is not None:
@@ -142,29 +146,41 @@ def _capture_trendlyne_roe(page, company_name, folder):
             time.sleep(1)
             roe_btn = find_roe_target()
 
-        # If not found on Overview, click the 'Financials' tab at the top of the stock page
         if roe_btn is None:
-            fin_tab = page.locator("a:has-text('Financials'):visible").first
-            if fin_tab.is_visible():
-                fin_tab.click()
-                page.wait_for_load_state("domcontentloaded", timeout=15000)
-                time.sleep(2.5)
-                roe_btn = find_roe_target()
+            raise RuntimeError("Could not locate 'ROE Ann' on Trendlyne page")
 
-        if roe_btn is None:
-            raise RuntimeError("Could not locate 'ROE Ann' on Overview or Financials tab")
-
-        # Scroll to 'ROE Ann. % >' via JS (avoids Playwright visibility timeout) and click it
         roe_btn.evaluate("el => el.scrollIntoView({block: 'center'})")
         time.sleep(0.8)
         roe_btn.click(force=True)
         time.sleep(2.5)
 
-        # Capture opened modal/popup if present, otherwise capture viewport
-        modal = page.locator(".modal-content:visible, [role='dialog']:visible, .modal.show:visible").first
-        if modal.is_visible():
-            modal.screenshot(path=p11)
-            raw_txt = modal.inner_text(timeout=5000)
+        # Find the white popup container holding 'Add Price Chart'
+        popup = page.locator("div:visible").filter(has_text="Add Price Chart").filter(has_text="ROE Annual %").last
+        scope = popup if popup.is_visible() else page
+
+        # Uncheck 'Add Price Chart'
+        try:
+            chk = scope.locator("input[type='checkbox']:visible").first
+            if chk.is_visible() and chk.is_checked():
+                chk.uncheck(force=True)
+        except Exception as ce:
+            print(f"  warn: uncheck Add Price Chart - {ce}")
+
+        # Ensure '5Y' zoom button is selected
+        try:
+            zoom_5y = scope.locator("button:has-text('5Y'):visible, a:has-text('5Y'):visible, span:has-text('5Y'):visible").first
+            if zoom_5y.is_visible():
+                zoom_5y.click(force=True)
+        except Exception:
+            pass
+
+        # Wait 5 seconds for chart bars to render cleanly
+        time.sleep(5)
+
+        # Crop cleanly to the white popup box (like Image 2)
+        if popup.is_visible():
+            popup.screenshot(path=p11)
+            raw_txt = popup.inner_text(timeout=5000)
         else:
             page.screenshot(path=p11)
             raw_txt = page.locator("body").inner_text(timeout=5000)

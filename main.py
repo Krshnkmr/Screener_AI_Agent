@@ -22,7 +22,7 @@ def format_duration(seconds):
 def process_one(company, telemetry: HardwareTelemetry):
     """Runs screenshots → Ollama → PDF for one company with OpenTelemetry tracing & hardware stats."""
     print(f"\n{'=' * 60}\n▶ {company}\n{'=' * 60}")
-    telemetry.reset_window()
+    telemetry.reset_window(company)
 
     t0 = time.time()
 
@@ -51,9 +51,6 @@ def process_one(company, telemetry: HardwareTelemetry):
 
     total = time.time() - t0
     hw = telemetry.get_summary()
-    graph_path = telemetry.save_graph(company)
-    if graph_path:
-        print(f"   📈 Hardware Graph saved: {graph_path}")
 
     print(f"   ⏱  Total for this company: {format_duration(total)}")
     print(f"   📊 Hardware Peak (OTel): System CPU {hw['peak_sys_cpu']}% (Avg {hw['avg_sys_cpu']}%) | "
@@ -70,12 +67,12 @@ def process_one(company, telemetry: HardwareTelemetry):
     return analysis, pdf, timings
 
 
-def run_single_mode(telemetry: HardwareTelemetry):
-    """User types one company name at runtime."""
+def run_single_mode(telemetry: HardwareTelemetry) -> str:
+    """User types one company name at runtime. Returns the company name for graph naming."""
     company = input("\nEnter the company name: ").strip()
     if not company:
         print("❌ Company name cannot be empty.")
-        return
+        return ""
 
     overall_start = time.time()
     try:
@@ -98,14 +95,17 @@ def run_single_mode(telemetry: HardwareTelemetry):
         overall = time.time() - overall_start
         print(f"❌ Failed after {format_duration(overall)}: {e}")
 
+    return company
 
-def run_batch_mode(telemetry: HardwareTelemetry):
-    """User provides Excel file with multiple companies."""
+
+def run_batch_mode(telemetry: HardwareTelemetry) -> str:
+    """User provides Excel file with multiple companies. Returns batch label for graph naming."""
     path = input("\nEnter the Excel file path (e.g. input/companies.xlsx): ").strip().strip('"')
     if not os.path.exists(path):
         print(f"❌ File not found: {path}")
-        return
+        return ""
 
+    batch_label = os.path.splitext(os.path.basename(path))[0]
     companies, wb, ws = read_companies(path)
     print(f"\nLoaded {len(companies)} companies from {path}")
 
@@ -157,6 +157,8 @@ def run_batch_mode(telemetry: HardwareTelemetry):
         print(f"     └─ Max Ollama RAM:  {max_ollama_ram} MB")
         print(f"     └─ Max System CPU:  {max_sys_cpu}%")
 
+    return batch_label
+
 
 def main():
     print("=" * 60)
@@ -179,13 +181,18 @@ def main():
 
     telemetry = HardwareTelemetry()
     telemetry.start()
+    graph_tag = ""
     try:
         if n == 1:
-            run_single_mode(telemetry)
+            graph_tag = run_single_mode(telemetry)
         else:
             print(f"\n→ Batch mode selected ({n} companies expected).")
-            run_batch_mode(telemetry)
+            graph_tag = run_batch_mode(telemetry)
     finally:
+        if graph_tag:
+            graph_path = telemetry.save_full_run_graph(graph_tag)
+            if graph_path:
+                print(f"\n📈 Hardware Graph saved: {graph_path}")
         telemetry.stop()
 
 
